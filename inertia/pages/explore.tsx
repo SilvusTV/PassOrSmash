@@ -13,6 +13,8 @@ type Card = {
   accent: string
 }
 export default function Explore({ playlists }: { playlists: Card[] }) {
+  const featured = playlists.find((card) => card.slug === 'Chiens-adorables' && card.itemCount > 0)
+  const cards = featured ? [featured, ...playlists.filter((card) => card !== featured)] : playlists
   return (
     <>
       <Seo
@@ -35,14 +37,16 @@ export default function Explore({ playlists }: { playlists: Card[] }) {
       <section className="content-section">
         {playlists.length ? (
           <div className="playlist-grid">
-            {playlists.map((card, index) => (
+            {cards.map((card, index) => (
               <article className={`playlist-card accent-${card.accent}`} key={card.id}>
                 <Link href={`/p/${card.slug}`}>
                   <div
                     className="card-cover"
                     style={card.cover ? { backgroundImage: `url(${card.cover})` } : undefined}
                   >
-                    <span>{String(index + 1).padStart(2, '0')}</span>
+                    <span>
+                      {card === featured ? 'À la une' : String(index + 1).padStart(2, '0')}
+                    </span>
                     <b>{card.itemCount} images</b>
                   </div>
                   <div className="card-body">
@@ -52,7 +56,7 @@ export default function Explore({ playlists }: { playlists: Card[] }) {
                       <span>
                         {card.plays || 0} partie{card.plays === 1 ? '' : 's'}
                       </span>
-                      <strong>JOUER ↗</strong>
+                      <strong>{card === featured ? 'Jouer à Chiens adorables' : 'JOUER'} ↗</strong>
                     </div>
                   </div>
                 </Link>

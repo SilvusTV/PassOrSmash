@@ -50,7 +50,12 @@ try {
     assert.equal(loads, 0)
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
     await page.getByRole('button', { name: accepted ? 'Accepter' : 'Refuser' }).click()
-    await page.getByRole('link', { name: 'Jouer maintenant · sans compte' }).click()
+    await page.getByRole('link', { name: 'Choisir une playlist' }).click()
+    await page.waitForURL('**/explore')
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    const featured = page.getByRole('link', { name: /Jouer à Chiens adorables/ })
+    assert.equal(await featured.count(), 1)
+    await featured.click()
     const pass = page.locator('.vote-pass')
     await pass.waitFor()
     await page.getByRole('button', { name: 'Partager' }).click()
@@ -79,6 +84,7 @@ try {
             'page_view',
             'home_play_click',
             'page_view',
+            'page_view',
             'playlist_start',
             'playlist_link_copy',
             'playlist_vote',
@@ -93,6 +99,11 @@ try {
       accepted ? [1, 2] : []
     )
     assert.ok(!JSON.stringify(events).includes('?test=private'))
+    if (accepted) {
+      const click = events.find(([name]) => name === 'home_play_click')[1]
+      assert.deepEqual(click, { origin: 'home', destination: 'explore' })
+      assert.equal(events.find(([name]) => name === 'playlist_start')[1].origin, 'explore')
+    }
     assert.equal(loads, accepted ? 1 : 0)
     await context.close()
     console.log(width, accepted ? 'accordé' : 'refusé', 'OK')

@@ -108,7 +108,12 @@ export default function Analytics() {
     if (playable && publicSlug)
       trackAnalyticsEvent('playlist_start', {
         playlist_slug: publicSlug,
-        origin: previousPath === '/' ? 'home' : 'playlist_entry',
+        origin:
+          previousPath === '/explore'
+            ? 'explore'
+            : previousPath === '/'
+              ? 'home'
+              : 'playlist_entry',
       })
   }, [consent, measurementId, path, safePath, playable, publicSlug])
 

@@ -84,23 +84,20 @@ export default function Home({ featured = [] }: { featured: Card[] }) {
           </p>
           <div className="hero-actions">
             <Link
-              href="/p/Chiens-adorables"
+              href="/explore"
               className="button button-primary"
               onClick={() =>
                 trackAnalyticsEvent('home_play_click', {
                   origin: 'home',
-                  playlist_slug: 'Chiens-adorables',
+                  destination: 'explore',
                 })
               }
             >
-              Jouer maintenant · sans compte
+              Choisir une playlist
             </Link>
             <a href="/auth/discord" className="text-link">
               Créer ma playlist <span>↗</span>
             </a>
-            <Link href="/explore" className="text-link">
-              Voir les playlists <span>→</span>
-            </Link>
           </div>
           <small>Gratuit · Sans compte pour jouer · Aucune installation</small>
         </div>

@@ -189,8 +189,8 @@ Le site charge la balise après acceptation. La propriété reste celle de `VITE
 | Événement | Déclencheur et paramètres |
 | --- | --- |
 | `page_view` | Une vue à l’acceptation sur la page courante, puis par changement de chemin. Les paramètres de requête et fragments sont retirés. Les routes internes sont regroupées sous `/autre`. |
-| `home_play_click` | Activation du lien principal de l’accueil, avec `origin=home` et `playlist_slug=Chiens-adorables`. |
-| `playlist_start` | Affichage d’une playlist publique jouable avec consentement, ou nouvelle partie via Rejouer. `origin` vaut `home`, `playlist_entry` ou `replay`. |
+| `home_play_click` | Activation du lien principal de l’accueil, avec `origin=home` et `destination=explore`. |
+| `playlist_start` | Affichage d’une playlist publique jouable avec consentement, ou nouvelle partie via Rejouer. `origin` vaut `explore` depuis le catalogue, `home`, `playlist_entry` ou `replay`. |
 | `playlist_vote` | Insertion confirmée par PostgreSQL. `playlist_slug`, `choice` et `position` (base 1). Filtrer `position=1` pour le premier vote d’une partie. |
 | `playlist_complete` | Le serveur confirme l’insertion du vote sur la dernière carte. |
 | `playlist_link_copy` | Le presse-papiers confirme la copie du lien public, avec `method=clipboard`. La livraison à un destinataire reste inconnue. |
