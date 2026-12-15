@@ -1,4 +1,4 @@
-import { router, usePage } from '@inertiajs/react'
+import { usePage } from '@inertiajs/react'
 import { useEffect, useRef, useState } from 'react'
 
 declare global {
@@ -11,7 +11,7 @@ declare global {
 const consentKey = 'passorsmash_analytics_consent'
 const measurementIdPattern = /^G-[A-Z0-9]+$/
 
-function loadAnalytics(measurementId: string) {
+function loadAnalytics(measurementId: string, context: Record<string, string>) {
   if (document.querySelector(`script[data-ga-id="${measurementId}"]`)) return
 
   window.dataLayer = window.dataLayer || []
@@ -29,6 +29,7 @@ function loadAnalytics(measurementId: string) {
   window.gtag('consent', 'update', { analytics_storage: 'granted' })
   window.gtag('js', new Date())
   // Inertia page views are sent manually, including the first page after consent.
+  window.gtag('set', context)
   window.gtag('config', measurementId, { send_page_view: false })
 
   const script = document.createElement('script')
@@ -38,14 +39,6 @@ function loadAnalytics(measurementId: string) {
   document.head.appendChild(script)
 }
 
-function sendPageView() {
-  window.gtag?.('event', 'page_view', {
-    page_title: document.title,
-    page_location: window.location.href,
-    page_path: window.location.pathname + window.location.search,
-  })
-}
-
 export function trackAnalyticsEvent(name: string, parameters?: Record<string, string | number>) {
   if (typeof window === 'undefined' || !window.gtag) return
   if (localStorage.getItem(consentKey) !== 'accepted') return
@@ -53,10 +46,32 @@ export function trackAnalyticsEvent(name: string, parameters?: Record<string, st
 }
 
 export default function Analytics() {
-  const { analyticsId } = usePage().props
+  const page = usePage()
+  const { analyticsId } = page.props
+  const playlist = page.props.playlist as { slug?: string; isPublic?: boolean } | undefined
+  const publicSlug = page.component === 'playlists/show' && playlist?.isPublic ? playlist.slug : ''
+  const playable = !!publicSlug && Array.isArray(page.props.items) && page.props.items.length > 0
+  const path = page.url.split(/[?#]/)[0]
+  const publicPaths = [
+    '/',
+    '/explore',
+    '/jeu-smash-or-pass',
+    '/creer-smash-or-pass',
+    '/smash-or-pass-discord',
+    '/idees-smash-or-pass',
+    '/mentions-legales',
+    '/cgu',
+    '/confidentialite',
+  ]
+  const safePath = publicSlug
+    ? '/p/' + encodeURIComponent(publicSlug)
+    : publicPaths.includes(path)
+      ? path
+      : '/autre'
   const measurementId = typeof analyticsId === 'string' ? analyticsId.trim() : ''
   const [consent, setConsent] = useState<'loading' | 'accepted' | 'refused' | null>('loading')
   const lastPageView = useRef('')
+  const previousSafeLocation = useRef('')
   const [preferencesOpen, setPreferencesOpen] = useState(false)
   useEffect(() => {
     const open = () => {
@@ -75,19 +90,27 @@ export default function Analytics() {
 
   useEffect(() => {
     if (consent !== 'accepted' || !measurementIdPattern.test(measurementId)) return
-    loadAnalytics(measurementId)
-    const recordPageView = () => {
-      const url = window.location.href
-      if (lastPageView.current === url) return
-      lastPageView.current = url
-      // Let Inertia update the page title before collecting the page view.
-      requestAnimationFrame(() => sendPageView())
+    if (localStorage.getItem(consentKey) !== 'accepted' || lastPageView.current === path) return
+    const previousPath = lastPageView.current
+    const previousLocation = previousSafeLocation.current
+    const pageLocation = window.location.origin + safePath
+    const pageContext = {
+      page_location: pageLocation,
+      page_title: safePath,
+      page_referrer:
+        previousLocation || (document.referrer ? new URL(document.referrer).origin : ''),
     }
-    recordPageView()
-    return router.on('navigate', () => {
-      recordPageView()
-    })
-  }, [consent, measurementId])
+    loadAnalytics(measurementId, pageContext)
+    window.gtag('set', pageContext)
+    trackAnalyticsEvent('page_view', { ...pageContext, page_path: safePath })
+    lastPageView.current = path
+    previousSafeLocation.current = pageLocation
+    if (playable && publicSlug)
+      trackAnalyticsEvent('playlist_start', {
+        playlist_slug: publicSlug,
+        origin: previousPath === '/' ? 'home' : 'playlist_entry',
+      })
+  }, [consent, measurementId, path, safePath, playable, publicSlug])
 
   const enabled = measurementIdPattern.test(measurementId)
   if ((!enabled && !preferencesOpen) || consent !== null) return null

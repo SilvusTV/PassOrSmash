@@ -6,13 +6,13 @@ import { voteValidator } from '#validators/vote'
 import string from '@adonisjs/core/helpers/string'
 
 export default class VoteController {
-  async store({ request, response, auth }: HttpContext) {
+  async store({ request, response, auth, session }: HttpContext) {
     const payload = await request.validateUsing(voteValidator)
     const item = await PlaylistItem.findOrFail(payload.itemId)
     const playlist = await Playlist.findOrFail(item.playlistId)
     if (!playlist.isPublic && playlist.userId !== auth.user?.id) return response.notFound()
     const visitorId = request.cookie('pos_visitor') || string.random(32)
-    await db.transaction(async (trx) => {
+    const accepted = await db.transaction(async (trx) => {
       const inserted = await trx
         .table('votes')
         .insert({
@@ -31,7 +31,9 @@ export default class VoteController {
           .from('playlist_items')
           .where('id', item.id)
           .increment(payload.choice === 'smash' ? 'smashes' : 'passes', 1)
+      return inserted.length > 0
     })
+    session.flash('voteReceipt', { itemId: item.id, sessionId: payload.sessionId, accepted })
     response.cookie('pos_visitor', visitorId, { httpOnly: true, sameSite: 'lax', maxAge: '1 year' })
     return response.redirect().back()
   }

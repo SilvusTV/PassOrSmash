@@ -184,7 +184,25 @@ Avant de déployer :
 
 Dans **Administration → Flux de données → Web** de GA4, copie l’**identifiant de mesure** du site (format `G-XXXXXXXXXX`). Configure `VITE_GOOGLE_ANALYTICS_ID` avec cette valeur dans les variables d’environnement du serveur de production, puis redémarre l’application. Ce n’est pas une clé secrète, mais il faut utiliser l’identifiant du bon flux Web. Si la variable est vide ou absente, aucune balise GA4 n’est chargée.
 
-Le site attend le consentement avant de charger la balise Google. Après acceptation, il envoie une vue pour la page courante, puis une vue à chaque navigation Inertia. Il suit aussi les événements `playlist_vote` et `playlist_complete`, sans titre ni identifiant de joueur. Pour tester, ouvre le site sans bloqueur de publicité, accepte les statistiques dans le bandeau, puis vérifie **Rapports → Temps réel** dans la propriété GA4 correspondante. Un choix « Refuser » antérieur est mémorisé dans `localStorage` sous `passorsmash_analytics_consent` : utilise une fenêtre privée ou efface ce choix pour refaire le test.
+Le site charge la balise après acceptation. La propriété reste celle de `VITE_GOOGLE_ANALYTICS_ID`. Les vues Inertia sont manuelles (`send_page_view: false`). Dans le flux Web existant, vérifier que la mesure améliorée des changements de page basés sur l’historique est désactivée, ainsi que toute collecte automatique d’URL ou de formulaires privés. Une configuration distante peut ajouter des événements indépendamment de ce code.
+
+| Événement | Déclencheur et paramètres |
+| --- | --- |
+| `page_view` | Une vue à l’acceptation sur la page courante, puis par changement de chemin. Les paramètres de requête et fragments sont retirés. Les routes internes sont regroupées sous `/autre`. |
+| `home_play_click` | Activation du lien principal de l’accueil, avec `origin=home` et `playlist_slug=Chiens-adorables`. |
+| `playlist_start` | Affichage d’une playlist publique jouable avec consentement, ou nouvelle partie via Rejouer. `origin` vaut `home`, `playlist_entry` ou `replay`. |
+| `playlist_vote` | Insertion confirmée par PostgreSQL. `playlist_slug`, `choice` et `position` (base 1). Filtrer `position=1` pour le premier vote d’une partie. |
+| `playlist_complete` | Le serveur confirme l’insertion du vote sur la dernière carte. |
+| `playlist_link_copy` | Le presse-papiers confirme la copie du lien public, avec `method=clipboard`. La livraison à un destinataire reste inconnue. |
+
+Les événements de jeu portent le slug public. Aucun identifiant de joueur, de partie ou de carte ne leur est transmis. Un vote en aperçu, un échec réseau et une insertion ignorée par la contrainte d’unicité ne produisent aucun événement de vote.
+
+**Indicateur prioritaire.** Dans Explorer, créer un segment de sessions avec « Source/support de la session » exactement égal à `google / organic` et « Page de destination » égale à `/`. Relever la métrique **Sessions** (D). Dupliquer le segment en ajoutant « Nom de l’événement » égal à `playlist_vote` dans la même session et relever **Sessions** (N). Le taux est 100 × N / D. Comparer des périodes de même durée en indiquant la date de mise en service et les effectifs. Le dénominateur couvre les sessions observables avec consentement. Les votes multiples, le clic d’accueil et le nombre de joueurs n’entrent pas dans le calcul. Pour analyser un slug ou une origine dans Explorer, déclarer les dimensions personnalisées correspondantes de portée événement.
+
+**Test local reproductible.** Démarrer l’application sur `http://localhost:3333` avec un identifiant factice `G-TEST12345`, une base jetable et une playlist publique `Chiens-adorables` de deux cartes. Exécuter `node tests/smoke/home-analytics.mjs` (ou définir `CHROMIUM_PATH` pour utiliser Chromium système). Le test intercepte la balise, collecte ses commandes en local et exerce le vrai contrôleur de vote.
+
+**Recette DebugView.** Sur une instance de recette et sa base de test, connecter Tag Assistant à l’URL de recette avec le flux Web existant. Dans Administration → DebugView, sélectionner son appareil. En navigation privée, vérifier dans Réseau l’absence de requête Google avant le choix et après refus. Accepter via « Gérer les cookies », ouvrir l’accueil puis jouer. Attendre une vue par page, un clic, un début de partie, un vote par insertion et une fin. Déplier un vote et vérifier `position` et le slug. Tester aussi la copie, Rejouer et le retrait de l’accord. Si les événements restent absents, comparer les appels `g/collect` (nom d’événement et identifiant du flux) avec DebugView et vérifier le blocage réseau et les réglages du flux. [Aide DebugView](https://support.google.com/analytics/answer/7201382?hl=fr) · [Détection automatique de la balise](https://support.google.com/analytics/answer/12131703?hl=fr).
+
 
 Dans le flux Web GA4, désactive **Mesure améliorée → Vues de page → Changements de page basés sur l’historique du navigateur** afin d’éviter les doubles vues : l’application les envoie déjà manuellement.
 

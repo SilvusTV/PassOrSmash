@@ -1,6 +1,6 @@
 /* eslint-disable @adonisjs/prefer-adonisjs-inertia-link */
 import { Link, router } from '@inertiajs/react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Seo from '~/components/seo'
 import { trackAnalyticsEvent } from '~/components/analytics'
 type Playlist = {
@@ -104,6 +104,12 @@ export default function Show({
   const [done, setDone] = useState(false)
   const [votes, setVotes] = useState<Record<number, 'smash' | 'pass'>>({})
   const [sessionId, setSessionId] = useState<string | null>(null)
+  const pendingVote = useRef(false)
+  const [copyStatus, setCopyStatus] = useState('')
+  const measure = (name: string, parameters: Record<string, string | number> = {}) => {
+    if (playlist.isPublic && !preview)
+      trackAnalyticsEvent(name, { playlist_slug: playlist.slug, ...parameters })
+  }
   const item = items[index]
   const seoDescription =
     playlist.description ||
@@ -133,6 +139,8 @@ export default function Show({
       else setDone(true)
       return
     }
+    if (pendingVote.current) return
+    pendingVote.current = true
     const currentSession = sessionId || crypto.randomUUID()
     setSessionId(currentSession)
     router.post(
@@ -141,12 +149,17 @@ export default function Show({
       {
         preserveScroll: true,
         preserveState: true,
-        onSuccess: () => {
-          trackAnalyticsEvent('playlist_vote', { choice, playlist_slug: playlist.slug })
+        onFinish: () => {
+          pendingVote.current = false
+        },
+        onSuccess: (page) => {
+          const receipt = page.flash.voteReceipt
+          if (!receipt || receipt.itemId !== item.id || receipt.sessionId !== currentSession) return
+          if (receipt.accepted) measure('playlist_vote', { choice, position: index + 1 })
           setVotes((current) => ({ ...current, [item.id]: choice }))
           if (index < items.length - 1) setIndex(index + 1)
           else {
-            trackAnalyticsEvent('playlist_complete', { playlist_slug: playlist.slug })
+            if (receipt.accepted) measure('playlist_complete', { position: index + 1 })
             setDone(true)
           }
         },
@@ -214,6 +227,7 @@ export default function Show({
             <button
               className="button button-primary"
               onClick={() => {
+                measure('playlist_start', { origin: 'replay' })
                 setIndex(0)
                 setDone(false)
                 setVotes({})
@@ -253,10 +267,21 @@ export default function Show({
           <div className="play-controls">
             {canEdit && <Link href={`/p/${playlist.slug}/edit`}>Modifier</Link>}
             {!preview && (
-              <button onClick={() => navigator.clipboard.writeText(location.href)}>
+              <button
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(location.origin + location.pathname)
+                    measure('playlist_link_copy', { method: 'clipboard' })
+                    setCopyStatus('Lien copié')
+                  } catch {
+                    setCopyStatus('Copie impossible')
+                  }
+                }}
+              >
                 Partager ↗
               </button>
             )}
+            <span role="status">{copyStatus}</span>
           </div>
         </div>
         <div className="play-grid">

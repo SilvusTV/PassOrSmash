@@ -1,5 +1,6 @@
 /* eslint-disable @adonisjs/prefer-adonisjs-inertia-link */
 import { Link } from '@inertiajs/react'
+import { trackAnalyticsEvent } from '~/components/analytics'
 import Seo from '~/components/seo'
 
 type Card = {
@@ -82,14 +83,26 @@ export default function Home({ featured = [] }: { featured: Card[] }) {
             <strong>Smash</strong> ou <strong>Pass</strong>.
           </p>
           <div className="hero-actions">
-            <a href="/auth/discord" className="button button-primary">
+            <Link
+              href="/p/Chiens-adorables"
+              className="button button-primary"
+              onClick={() =>
+                trackAnalyticsEvent('home_play_click', {
+                  origin: 'home',
+                  playlist_slug: 'Chiens-adorables',
+                })
+              }
+            >
+              Jouer maintenant · sans compte
+            </Link>
+            <a href="/auth/discord" className="text-link">
               Créer ma playlist <span>↗</span>
             </a>
             <Link href="/explore" className="text-link">
               Voir les playlists <span>→</span>
             </Link>
           </div>
-          <small>Gratuit · Connexion sécurisée via Discord · Aucune installation</small>
+          <small>Gratuit · Sans compte pour jouer · Aucune installation</small>
         </div>
         <div className="hero-demo" aria-label="Aperçu du jeu">
           <div className="demo-card">

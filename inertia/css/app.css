@@ -316,6 +316,7 @@ button {
 }
 .hero-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 28px;
   margin: 34px 0 22px;

@@ -46,6 +46,8 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
      * Fetching the first error from the flash messages
      */
     return {
+      voteReceipt: session?.flashMessages.get('voteReceipt') as
+        { itemId: number; sessionId: string; accepted: boolean } | undefined,
       error: session?.flashMessages.get('error') as string | undefined,
       success: session?.flashMessages.get('success') as string | undefined,
     }
