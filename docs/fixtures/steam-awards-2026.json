@@ -1,0 +1,12 @@
+{
+  "title": "Steam Awards 2026 : tu valides quels finalistes ?",
+  "description": "Donne ton avis sur les cinq finalistes du Jeu de l’année. Cette partie PassOrSmash est indépendante du vote officiel Steam.",
+  "source": "https://store.steampowered.com/steamawards/2026?l=french",
+  "items": [
+    { "title": "Forza Horizon 6", "appId": 2483190 },
+    { "title": "Crimson Desert", "appId": 3321460 },
+    { "title": "Resident Evil Requiem", "appId": 3764200 },
+    { "title": "007 First Light", "appId": 3768760 },
+    { "title": "Phantom Blade Zero", "appId": 4115450 }
+  ]
+}

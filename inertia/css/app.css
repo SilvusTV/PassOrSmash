@@ -3562,3 +3562,35 @@ footer > .brand {
     font-size: 0.85rem;
   }
 }
+
+.explore-moments {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: clamp(24px, 4vw, 58px) 5vw 0;
+}
+.explore-moments h2 {
+  font-size: clamp(2rem, 5vw, 4rem);
+  line-height: 1;
+  margin: 0 0 24px;
+}
+.explore-moments .card-cover {
+  height: clamp(130px, 15vw, 210px);
+}
+@media (max-width: 640px) {
+  .explore-moments .playlist-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .explore-moments .playlist-card a {
+    display: grid;
+    grid-template-columns: 28% minmax(0, 1fr);
+  }
+  .explore-moments .card-cover {
+    height: 100%;
+    border-bottom: 0;
+    border-right: 1px solid var(--ink);
+  }
+  .explore-moments .card-body {
+    padding: 14px;
+  }
+}

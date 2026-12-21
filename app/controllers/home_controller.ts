@@ -1,4 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import env from '#start/env'
+import { exploreSpotlights } from '#services/explore_spotlights'
 import Playlist from '#models/playlist'
 import PlaylistItem from '#models/playlist_item'
 import { appUrl } from '#config/app'
@@ -40,7 +42,11 @@ export default class HomeController {
       .where('isPublic', true)
       .orderBy('participation_count', 'desc')
       .orderBy('id', 'desc')
-    return inertia.render('explore', { playlists: await playlistCards(playlists) })
+    const cards = await playlistCards(playlists)
+    return inertia.render('explore', {
+      playlists: cards,
+      spotlightIds: exploreSpotlights(cards, env.get('STEAM_AWARDS_PLAYLIST_ID')),
+    })
   }
 
   async about({ inertia }: HttpContext) {

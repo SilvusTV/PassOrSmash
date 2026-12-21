@@ -12,9 +12,17 @@ type Card = {
   plays: number
   accent: string
 }
-export default function Explore({ playlists }: { playlists: Card[] }) {
+export default function Explore({
+  playlists,
+  spotlightIds = [],
+}: {
+  playlists: Card[]
+  spotlightIds?: number[]
+}) {
   const featured = playlists.find((card) => card.slug === 'Chiens-adorables' && card.itemCount > 0)
   const cards = featured ? [featured, ...playlists.filter((card) => card !== featured)] : playlists
+  const spotlights = spotlightIds.flatMap((id) => playlists.filter((card) => card.id === id))
+  const catalogue = cards.filter((card) => !spotlightIds.includes(card.id))
   return (
     <>
       <Seo
@@ -22,6 +30,30 @@ export default function Explore({ playlists }: { playlists: Card[] }) {
         description="Découvre les playlists Smash or Pass publiques, vote gratuitement et compare tes choix avec ceux de la communauté."
         path="/explore"
       />
+      {spotlights.length > 0 && (
+        <section className="explore-moments" aria-labelledby="moment-title">
+          <h2 id="moment-title">Les votes du moment</h2>
+          <div className="playlist-grid">
+            {spotlights.map((card) => (
+              <article key={card.id} className={`playlist-card accent-${card.accent}`}>
+                <Link href={`/p/${card.slug}`}>
+                  <div
+                    className="card-cover"
+                    style={card.cover ? { backgroundImage: `url(${card.cover})` } : undefined}
+                  />
+                  <div className="card-body">
+                    <h3>{card.title}</h3>
+                    <div>
+                      <span>{card.itemCount} cartes</span>
+                      <strong>Jouer ↗</strong>
+                    </div>
+                  </div>
+                </Link>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
       <section className="page-hero">
         <span className="eyebrow">Place au verdict</span>
         <h1>
@@ -37,7 +69,7 @@ export default function Explore({ playlists }: { playlists: Card[] }) {
       <section className="content-section">
         {playlists.length ? (
           <div className="playlist-grid">
-            {cards.map((card, index) => (
+            {catalogue.map((card, index) => (
               <article className={`playlist-card accent-${card.accent}`} key={card.id}>
                 <Link href={`/p/${card.slug}`}>
                   <div
