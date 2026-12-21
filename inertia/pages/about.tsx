@@ -1,6 +1,8 @@
 /* eslint-disable @adonisjs/prefer-adonisjs-inertia-link */
 import { Link } from '@inertiajs/react'
 import Seo from '~/components/seo'
+import type { PlaylistLink, SeoPage } from '~/seo_types'
+import { trackAnalyticsEvent } from '~/components/analytics'
 
 const faq = [
   {
@@ -16,7 +18,7 @@ const faq = [
   {
     question: 'Comment créer son propre quiz photo ?',
     answer:
-      'Connecte-toi avec Discord, ajoute un titre, une description et tes images, puis partage le lien de ta playlist. Les autres joueurs n’ont pas besoin de compte pour participer.',
+      'Connecte-toi, ajoute un titre, une description et tes images, puis partage le lien de ta playlist. Les autres joueurs n’ont pas besoin de compte pour participer.',
   },
   {
     question: 'Peut-on jouer entre amis ou sur Discord ?',
@@ -25,12 +27,23 @@ const faq = [
   },
 ]
 
-export default function About() {
+export default function About({
+  settings,
+  primary,
+  suggestions = [],
+}: {
+  settings: SeoPage
+  primary?: PlaylistLink
+  suggestions?: PlaylistLink[]
+}) {
+  const { title, description, heading } = settings
+  const headingParts = heading?.split(/(Smash or Pass)/i)
   return (
     <>
       <Seo
-        title="Qu’est-ce que le jeu Smash or Pass ?"
-        description="Découvre les règles de Smash or Pass, comment jouer en ligne et créer gratuitement ton propre quiz photo à partager avec tes amis ou sur Discord."
+        title={title}
+        description={description}
+        image={settings.image || undefined}
         path="/jeu-smash-or-pass"
         type="article"
         structuredData={{
@@ -38,8 +51,8 @@ export default function About() {
           '@graph': [
             {
               '@type': 'Article',
-              'headline': 'Qu’est-ce que le jeu Smash or Pass ?',
-              'description': 'Règles, idées et conseils pour jouer à Smash or Pass en ligne.',
+              'headline': title,
+              'description': description,
               'inLanguage': 'fr-FR',
               'mainEntityOfPage': 'https://passorsmash.fr/jeu-smash-or-pass',
               'publisher': { '@type': 'Organization', 'name': 'Pass or Smash' },
@@ -60,18 +73,26 @@ export default function About() {
         <header className="about-hero">
           <div>
             <span className="eyebrow">
-              <i /> Le guide complet
+              <i /> {settings.kicker}
             </span>
             <h1>
-              Qu’est-ce que
-              <br />
-              le jeu{' '}
-              <em>
-                Smash
-                <br />
-                or Pass&nbsp;?
-              </em>
+              {headingParts?.map((part, index) => (index % 2 ? <em key={index}>{part}</em> : part))}
             </h1>
+            <p className="article-lead">{settings.intro}</p>
+            <Link
+              href={primary ? `/p/${encodeURIComponent(primary.slug)}` : '/explore'}
+              className="button button-primary"
+              onClick={() =>
+                trackAnalyticsEvent('play_cta_click', {
+                  origin: 'guide',
+                  placement: 'hero',
+                  destination: primary ? 'playlist' : 'explore',
+                  ...(primary && { playlist_id: String(primary.id) }),
+                })
+              }
+            >
+              {settings.buttonLabel} <span>↗</span>
+            </Link>
           </div>
           <div className="about-hero-card">
             <span className="micro-label">LA RÈGLE EN 10 SECONDES</span>
@@ -85,12 +106,44 @@ export default function About() {
 
         <nav className="article-nav" aria-label="Sommaire de l’article">
           <span>Dans ce guide</span>
+          {suggestions.length > 0 && <a href="#jouer">Jouer</a>}
           <a href="#definition">Définition</a>
           <a href="#regles">Règles du jeu</a>
           <a href="#idees">Idées de thèmes</a>
           <a href="#creer">Créer un jeu</a>
           <a href="#faq">FAQ</a>
         </nav>
+
+        {suggestions.length > 0 && (
+          <section className="article-section" id="jouer">
+            <span className="article-number" aria-hidden="true">
+              ↗&#xfe0e;
+            </span>
+            <div>
+              <span className="eyebrow">Jouer sans compte</span>
+              <h2>{settings.sectionTitle}</h2>
+              <ul>
+                {suggestions.map(({ id, slug, label }) => (
+                  <li key={slug}>
+                    <Link
+                      href={`/p/${encodeURIComponent(slug)}`}
+                      onClick={() =>
+                        trackAnalyticsEvent('play_cta_click', {
+                          origin: 'guide',
+                          placement: 'suggestions',
+                          destination: 'playlist',
+                          playlist_id: String(id),
+                        })
+                      }
+                    >
+                      {label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+        )}
 
         <section className="article-section" id="definition">
           <span className="article-number">01</span>
@@ -201,7 +254,7 @@ export default function About() {
                 <b>Analyse</b> les votes et découvre les propositions les plus populaires.
               </li>
             </ul>
-            <a href="/auth/discord" className="button button-primary">
+            <a href="/playlists/create" className="button button-primary">
               Créer mon Smash or Pass <span>↗</span>
             </a>
           </div>
@@ -234,7 +287,7 @@ export default function About() {
             <em>Leurs verdicts.</em>
           </h2>
           <div>
-            <a href="/auth/discord" className="button button-dark">
+            <a href="/playlists/create" className="button button-dark">
               Créer une playlist <span>↗</span>
             </a>
             <Link href="/explore" className="text-link">

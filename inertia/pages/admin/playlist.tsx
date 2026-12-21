@@ -47,6 +47,9 @@ function PlaylistEditor({ playlist, items, revision }: Props) {
     >
       <div className="admin-section-heading">
         <Link href="/admin/playlists">← Toutes les playlists</Link>
+        <Link href={`/admin/seo?cible=playlist%3A${playlist.id}`}>
+          Référencement de cette playlist
+        </Link>
         <Link href={`/admin/users/${playlist.userId}`}>Créateur : {playlist.ownerName}</Link>
       </div>
       <p>

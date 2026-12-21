@@ -3,7 +3,9 @@ import { Link, router } from '@inertiajs/react'
 import { useRef, useState } from 'react'
 import Seo from '~/components/seo'
 import { trackAnalyticsEvent } from '~/components/analytics'
+import { analyticsPlaylistDimensions } from '~/lib/analytics_location'
 type Playlist = {
+  id?: number
   slug: string
   title: string
   description?: string
@@ -11,6 +13,8 @@ type Playlist = {
   isPublic: boolean
   updatedAt?: string
 }
+type PlaylistSeo = { title?: string; description?: string; intro?: string; image?: string }
+type RelatedLink = { slug: string; label: string }
 type Item = {
   id: number
   title: string
@@ -21,16 +25,17 @@ type Item = {
   imageCredit?: { url?: string; credit: string; license?: string; license_url?: string }
 }
 
-const themeAdvice: Record<string, string> = {
-  'Glaces':
-    'Quelle glace choisirais-tu pour le dessert ? Compare les saveurs selon tes envies, puis découvre celles qui divisent les joueurs. Les votes expriment des préférences personnelles, pas un jugement sur la qualité des produits.',
-  'Voitures-iconiques':
-    'Laquelle aimerais-tu conduire ? Juge les silhouettes et les styles selon tes goûts. Ce jeu compare les envies des participants ; il ne constitue pas un essai automobile ni un conseil d’achat.',
-  'Destinations-de-reve':
-    'Où aimerais-tu partir ? Choisis les paysages qui te donnent envie de voyager, puis compare tes réponses avec la communauté. Les résultats reflètent les envies des joueurs et ne constituent pas une évaluation des destinations.',
-}
-
-function PlaylistEditorial({ playlist, items }: { playlist: Playlist; items: Item[] }) {
+function PlaylistEditorial({
+  playlist,
+  items,
+  seo,
+  related,
+}: {
+  playlist: Playlist
+  items: Item[]
+  seo?: PlaylistSeo | null
+  related: RelatedLink[]
+}) {
   return (
     <section className="playlist-editorial" aria-labelledby="playlist-about-title">
       <div className="playlist-editorial-heading">
@@ -40,22 +45,9 @@ function PlaylistEditorial({ playlist, items }: { playlist: Playlist; items: Ite
           {playlist.description ||
             `Découvre cette sélection ${playlist.title} et donne ton avis, image après image.`}
         </p>
+        {seo?.intro && <p>{seo.intro}</p>}
       </div>
       <div className="playlist-entry-list">
-        {themeAdvice[playlist.slug] && (
-          <>
-            <h3>Une idée pour jouer entre amis</h3>
-            <p>{themeAdvice[playlist.slug]}</p>
-            <p>
-              Partage le lien dans ton groupe et commentez chaque choix. Aucun compte n’est
-              nécessaire pour voter.
-            </p>
-            <Link href="/smash-or-pass-discord">Organiser une partie sur Discord</Link>
-            <p>
-              <Link href="/idees-smash-or-pass">Trouver d’autres idées de thèmes</Link>
-            </p>
-          </>
-        )}
         <h3>Au programme</h3>
         <ol>
           {items.map((entry) => (
@@ -84,6 +76,17 @@ function PlaylistEditorial({ playlist, items }: { playlist: Playlist; items: Ite
             </li>
           ))}
         </ol>
+        {playlist.isPublic && (
+          <nav className="playlist-related" aria-label="Autres jeux Smash or Pass">
+            {related.map(({ slug, label }) => (
+              <Link key={slug} href={`/p/${encodeURIComponent(slug)}`}>
+                {label}
+              </Link>
+            ))}
+            <Link href="/jeu-smash-or-pass">Les règles du jeu Smash or Pass</Link>
+            <Link href="/explore">Toutes les playlists</Link>
+          </nav>
+        )}
       </div>
     </section>
   )
@@ -94,32 +97,43 @@ export default function Show({
   items,
   canEdit,
   preview = false,
+  seo = null,
+  related = [],
 }: {
   playlist: Playlist
   items: Item[]
   canEdit: boolean
   preview?: boolean
+  seo?: PlaylistSeo | null
+  related?: RelatedLink[]
 }) {
   const [index, setIndex] = useState(0)
   const [done, setDone] = useState(false)
   const [votes, setVotes] = useState<Record<number, 'smash' | 'pass'>>({})
   const [sessionId, setSessionId] = useState<string | null>(null)
   const pendingVote = useRef(false)
+  const acceptedVotes = useRef(0)
   const [copyStatus, setCopyStatus] = useState('')
   const measure = (name: string, parameters: Record<string, string | number> = {}) => {
-    if (playlist.isPublic && !preview)
-      trackAnalyticsEvent(name, { playlist_slug: playlist.slug, ...parameters })
+    if (playlist.isPublic && playlist.id && !preview)
+      trackAnalyticsEvent(name, {
+        ...analyticsPlaylistDimensions(playlist.id),
+        ...parameters,
+      })
   }
   const item = items[index]
+  const path = `/p/${encodeURIComponent(playlist.slug)}`
+  const seoTitle = seo?.title || `${playlist.title} — jeu Smash ou Pass`
   const seoDescription =
+    seo?.description ||
     playlist.description ||
     `Joue gratuitement à la playlist Smash or Pass « ${playlist.title} » et compare tes choix avec ceux de la communauté.`
   const structuredData = {
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
-    'name': `${playlist.title} — Smash or Pass`,
+    'name': seoTitle,
     'description': seoDescription,
-    'url': `https://passorsmash.fr/p/${playlist.slug}`,
+    'url': `https://passorsmash.fr${path}`,
     ...(playlist.updatedAt ? { dateModified: playlist.updatedAt } : {}),
     'mainEntity': {
       '@type': 'ItemList',
@@ -155,11 +169,16 @@ export default function Show({
         onSuccess: (page) => {
           const receipt = page.flash.voteReceipt
           if (!receipt || receipt.itemId !== item.id || receipt.sessionId !== currentSession) return
-          if (receipt.accepted) measure('playlist_vote', { choice, position: index + 1 })
+          if (receipt.accepted) {
+            acceptedVotes.current += 1
+            if (acceptedVotes.current === 1) measure('playlist_first_vote', { position: index + 1 })
+            measure('playlist_vote', { choice, position: index + 1 })
+          }
           setVotes((current) => ({ ...current, [item.id]: choice }))
           if (index < items.length - 1) setIndex(index + 1)
           else {
-            if (receipt.accepted) measure('playlist_complete', { position: index + 1 })
+            if (receipt.accepted && acceptedVotes.current === items.length)
+              measure('playlist_complete', { position: index + 1 })
             setDone(true)
           }
         },
@@ -168,10 +187,15 @@ export default function Show({
   }
   if (!items.length)
     return (
-      <section className="empty-state full-page">
-        <h1>Cette playlist est vide.</h1>
-        {canEdit && <Link href={`/p/${playlist.slug}/edit`}>Ajouter des images</Link>}
-      </section>
+      <>
+        {!preview && (
+          <Seo title="Playlist vide" description="Cette playlist est vide." path={path} noIndex />
+        )}
+        <section className="empty-state full-page">
+          <h1>Cette playlist est vide.</h1>
+          {canEdit && <Link href={`${path}/edit`}>Ajouter des images</Link>}
+        </section>
+      </>
     )
   if (done) {
     const ranked = [...items].sort(
@@ -183,13 +207,12 @@ export default function Show({
       <>
         {!preview && (
           <Seo
-            title={`Résultats — ${playlist.title}`}
-            description={
-              playlist.description || `Découvre les résultats de la playlist ${playlist.title}.`
-            }
-            path={`/p/${playlist.slug}`}
+            title={seoTitle}
+            description={seoDescription}
+            path={path}
+            image={playlist.isPublic ? seo?.image || items[0].imageUrl : undefined}
             noIndex={!playlist.isPublic}
-            structuredData={structuredData}
+            structuredData={playlist.isPublic ? structuredData : undefined}
           />
         )}
         <section className="results-page">
@@ -228,6 +251,7 @@ export default function Show({
               className="button button-primary"
               onClick={() => {
                 measure('playlist_start', { origin: 'replay' })
+                acceptedVotes.current = 0
                 setIndex(0)
                 setDone(false)
                 setVotes({})
@@ -250,12 +274,12 @@ export default function Show({
     <>
       {!preview && (
         <Seo
-          title={`${playlist.title} — jeu Smash ou Pass`}
+          title={seoTitle}
           description={seoDescription}
-          path={`/p/${playlist.slug}`}
-          image={item.imageUrl}
+          path={path}
+          image={playlist.isPublic ? seo?.image || items[0].imageUrl : undefined}
           noIndex={!playlist.isPublic}
-          structuredData={structuredData}
+          structuredData={playlist.isPublic ? structuredData : undefined}
         />
       )}
       <section className={`play-page accent-${playlist.accent}`}>
@@ -265,7 +289,7 @@ export default function Show({
             <h1>{playlist.title}</h1>
           </div>
           <div className="play-controls">
-            {canEdit && <Link href={`/p/${playlist.slug}/edit`}>Modifier</Link>}
+            {canEdit && <Link href={`${path}/edit`}>Modifier</Link>}
             {!preview && (
               <button
                 onClick={async () => {
@@ -330,7 +354,7 @@ export default function Show({
           </button>
         </div>
       </section>
-      <PlaylistEditorial playlist={playlist} items={items} />
+      <PlaylistEditorial playlist={playlist} items={items} seo={seo} related={related} />
     </>
   )
 }

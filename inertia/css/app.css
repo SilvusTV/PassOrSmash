@@ -1508,10 +1508,26 @@ footer > div {
   margin: 28px 0 0;
   font: 800 clamp(64px, 8vw, 116px)/0.83 'Manrope';
   letter-spacing: -7px;
+  overflow-wrap: anywhere;
 }
 .about-hero h1 em {
   color: var(--coral);
   font-style: normal;
+}
+.about-hero .article-lead {
+  max-width: 62ch;
+  margin: 28px 0 18px;
+  line-height: 1.5;
+}
+.playlist-related {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  margin-top: 24px;
+}
+.playlist-related a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .about-hero-card {
   padding: 34px;

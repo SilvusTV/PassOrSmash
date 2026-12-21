@@ -1,9 +1,11 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { exploreSpotlights } from '#services/explore_spotlights'
-import Playlist from '#models/playlist'
+import type Playlist from '#models/playlist'
 import PlaylistItem from '#models/playlist_item'
 import { appUrl } from '#config/app'
 import { playlistsWithActivity } from '#services/playlist_activity'
+import { playablePlaylistLinks, playablePublicPlaylists } from '#services/public_playlists'
+import { pageSeo } from '#services/site_seo'
 
 async function playlistCards(playlists: Playlist[]) {
   return Promise.all(
@@ -29,27 +31,38 @@ async function playlistCards(playlists: Playlist[]) {
 
 export default class HomeController {
   async index({ inertia }: HttpContext) {
-    const playlists = await playlistsWithActivity()
-      .where('isPublic', true)
+    const playlists = await playablePublicPlaylists(playlistsWithActivity())
       .orderBy('createdAt', 'desc')
       .limit(6)
-    return inertia.render('home', { featured: await playlistCards(playlists) })
+    return inertia.render('home', {
+      featured: await playlistCards(playlists),
+      settings: await pageSeo('home'),
+    })
   }
 
   async explore({ inertia }: HttpContext) {
-    const playlists = await playlistsWithActivity()
-      .where('isPublic', true)
+    const playlists = await playablePublicPlaylists(playlistsWithActivity())
       .orderBy('participation_count', 'desc')
       .orderBy('id', 'desc')
     const cards = await playlistCards(playlists)
+    const { primaryId, ...settings } = await pageSeo('explore')
     return inertia.render('explore', {
       playlists: cards,
       spotlightIds: exploreSpotlights(playlists, cards),
+      settings: {
+        ...settings,
+        primaryId: cards.some(({ id }) => id === primaryId) ? primaryId : null,
+      },
     })
   }
 
   async about({ inertia }: HttpContext) {
-    return inertia.render('about', {})
+    const { relatedIds, primaryId, ...settings } = await pageSeo('guide')
+    const [suggestions, [primary]] = await Promise.all([
+      playablePlaylistLinks(relatedIds ?? []),
+      playablePlaylistLinks(primaryId ? [primaryId] : []),
+    ])
+    return inertia.render('about', { settings, primary, suggestions })
   }
 
   async robots({ response }: HttpContext) {
@@ -64,26 +77,28 @@ export default class HomeController {
 
   async sitemap({ response }: HttpContext) {
     const origin = appUrl.replace(/\/$/, '')
-    const playlists = await Playlist.query().where('isPublic', true).select(['slug', 'updatedAt'])
+    const playlists = await playablePublicPlaylists()
+      .leftJoin('site_seo', 'site_seo.playlist_id', 'playlists.id')
+      .orderBy('playlists.id')
+      .select('playlists.slug', 'playlists.updated_at', 'site_seo.updated_at as seo_updated_at')
     const staticUrls = [
-      { path: '/', priority: '1.0', changefreq: 'weekly' },
-      { path: '/jeu-smash-or-pass', priority: '0.9', changefreq: 'monthly' },
-      ...['/creer-smash-or-pass', '/smash-or-pass-discord', '/idees-smash-or-pass'].map((path) => ({
-        path,
-        priority: '0.8',
-        changefreq: 'monthly',
-      })),
-      { path: '/explore', priority: '0.9', changefreq: 'daily' },
+      '/',
+      '/jeu-smash-or-pass',
+      '/creer-smash-or-pass',
+      '/smash-or-pass-discord',
+      '/idees-smash-or-pass',
+      '/explore',
     ]
     const urls = [
-      ...staticUrls.map(
-        ({ path, priority, changefreq }) =>
-          `<url><loc>${origin}${path}</loc><changefreq>${changefreq}</changefreq><priority>${priority}</priority></url>`
-      ),
-      ...playlists.map(
-        (playlist) =>
-          `<url><loc>${origin}/p/${encodeURIComponent(playlist.slug)}</loc>${playlist.updatedAt ? `<lastmod>${playlist.updatedAt.toISODate()}</lastmod>` : ''}<changefreq>weekly</changefreq><priority>0.7</priority></url>`
-      ),
+      ...staticUrls.map((path) => `<url><loc>${origin}${path}</loc></url>`),
+      ...playlists.map((playlist) => {
+        const seoDate = playlist.$extras.seo_updated_at as Date | null
+        const lastmod = [playlist.updatedAt?.toISODate(), seoDate?.toISOString().slice(0, 10)]
+          .filter(Boolean)
+          .sort()
+          .at(-1)
+        return `<url><loc>${origin}/p/${encodeURIComponent(playlist.slug)}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ''}</url>`
+      }),
     ]
     response
       .header('Cache-Control', 'public, max-age=3600')

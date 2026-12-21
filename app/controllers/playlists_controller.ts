@@ -6,6 +6,8 @@ import string from '@adonisjs/core/helpers/string'
 import db from '@adonisjs/lucid/services/db'
 import type { ModelAssignOptions } from '@adonisjs/lucid/types/model'
 import { playlistsWithActivity } from '#services/playlist_activity'
+import { playablePlaylistLinks } from '#services/public_playlists'
+import { readSeo } from '#services/site_seo'
 
 type PlaylistPayload = Awaited<ReturnType<typeof createPlaylistValidator.validate>>
 
@@ -118,6 +120,8 @@ export default class PlaylistsController {
     const playlist = await Playlist.findByOrFail('slug', params.slug)
     if (!playlist.isPublic && playlist.userId !== auth.user?.id) return response.notFound()
     const items = await PlaylistItem.query().where('playlistId', playlist.id).orderBy('position')
+    if (!playlist.isPublic || !items.length) response.header('X-Robots-Tag', 'noindex, nofollow')
+    if (!playlist.isPublic) response.header('Cache-Control', 'private, no-store')
     const editorialMediaIds = items.flatMap(
       (item) => /^\/editorial\/media\/([a-f0-9-]{36})$/.exec(item.imageUrl)?.slice(1) || []
     )
@@ -140,8 +144,13 @@ export default class PlaylistsController {
       : []
     const visitorId = request.cookie('pos_visitor') || string.random(32)
     response.cookie('pos_visitor', visitorId, { httpOnly: true, sameSite: 'lax', maxAge: '1 year' })
+    const seo = playlist.isPublic && items.length ? await readSeo(`playlist:${playlist.id}`) : null
+    const { title, description, intro, image } = seo || {}
     return inertia.render('playlists/show', {
+      seo: { title, description, intro, image },
+      related: await playablePlaylistLinks(seo?.relatedIds ?? []),
       playlist: {
+        id: playlist.id,
         slug: playlist.slug,
         title: playlist.title,
         description: playlist.description || undefined,

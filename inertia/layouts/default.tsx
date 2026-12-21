@@ -57,17 +57,18 @@ export default function Layout({ children }: { children: ReactElement }) {
   }
   const user = props.user as
     { fullName?: string; username?: string; avatarUrl?: string; initials?: string } | undefined
+  const path = url.split(/[?#]/)[0]
   const isPrivatePage =
-    url.startsWith('/dashboard') ||
-    url.startsWith('/profile') ||
-    url === '/admin' ||
-    url.startsWith('/admin/') ||
-    url.startsWith('/oauth/') ||
-    url.startsWith('/auth/') ||
-    url.startsWith('/login') ||
-    url.startsWith('/signup') ||
-    url.startsWith('/playlists/') ||
-    url.endsWith('/edit')
+    path.startsWith('/dashboard') ||
+    path.startsWith('/profile') ||
+    path === '/admin' ||
+    path.startsWith('/admin/') ||
+    path.startsWith('/oauth/') ||
+    path.startsWith('/auth/') ||
+    path.startsWith('/login') ||
+    path.startsWith('/signup') ||
+    path.startsWith('/playlists/') ||
+    path.endsWith('/edit')
 
   useEffect(() => {
     toast.dismiss()
@@ -79,11 +80,9 @@ export default function Layout({ children }: { children: ReactElement }) {
 
   return (
     <div className="site-shell">
-      {isPrivatePage && (
-        <Head>
-          <meta name="robots" content="noindex, nofollow" />
-        </Head>
-      )}
+      <Head title="Pass or Smash">
+        {isPrivatePage && <meta name="robots" content="noindex, nofollow" />}
+      </Head>
       <header className="nav-wrap">
         <Link href="/" aria-label="Retour à l’accueil">
           <Brand />

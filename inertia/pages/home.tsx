@@ -2,6 +2,7 @@
 import { Link } from '@inertiajs/react'
 import { trackAnalyticsEvent } from '~/components/analytics'
 import Seo from '~/components/seo'
+import type { SeoPage } from '~/seo_types'
 
 type Card = {
   id: number
@@ -49,13 +50,14 @@ const demoCards: Card[] = [
   },
 ]
 
-export default function Home({ featured = [] }: { featured: Card[] }) {
+export default function Home({ featured = [], settings }: { featured: Card[]; settings: SeoPage }) {
   const cards = featured.length ? featured : demoCards
   return (
     <>
       <Seo
-        title="Jeu Smash or Pass gratuit : crée et partage ton quiz"
-        description="Crée gratuitement un jeu Smash or Pass avec tes images, partage-le et découvre les choix de tes amis ou de ta communauté."
+        title={settings.title}
+        description={settings.description}
+        image={settings.image || undefined}
         path="/"
         structuredData={{
           '@context': 'https://schema.org',
@@ -93,7 +95,7 @@ export default function Home({ featured = [] }: { featured: Card[] }) {
                 })
               }
             >
-              Choisir une playlist
+              {settings.buttonLabel}
             </Link>
             <a href="/auth/discord" className="text-link">
               Créer ma playlist <span>↗</span>
@@ -197,7 +199,7 @@ export default function Home({ featured = [] }: { featured: Card[] }) {
         <div className="playlist-grid">
           {cards.map((card, index) => (
             <article className={`playlist-card accent-${card.accent}`} key={card.id}>
-              <Link href={card.slug ? `/p/${card.slug}` : '/auth/discord'}>
+              <Link href={card.slug ? `/p/${encodeURIComponent(card.slug)}` : '/auth/discord'}>
                 <div
                   className="card-cover"
                   style={card.cover ? { backgroundImage: `url(${card.cover})` } : undefined}
@@ -234,12 +236,7 @@ export default function Home({ featured = [] }: { featured: Card[] }) {
           </h2>
         </div>
         <div className="seo-intro-copy">
-          <p>
-            <strong>Pass or Smash</strong> est un jeu de choix en ligne gratuit : une image
-            apparaît, tu donnes ton avis en un clic, puis tu passes à la suivante. Crée un quiz
-            photo sur les voyages, la cuisine, le cinéma, le gaming, la mode ou n’importe quel sujet
-            qui anime ta communauté.
-          </p>
+          <p>{settings.intro}</p>
           <p>
             Aucun téléchargement n’est nécessaire et les participants peuvent voter sans créer de
             compte. À la fin, les résultats révèlent les favoris du groupe et lancent les débats.
@@ -247,7 +244,7 @@ export default function Home({ featured = [] }: { featured: Card[] }) {
             communauté.
           </p>
           <Link href="/jeu-smash-or-pass" className="outline-button">
-            Découvrir le jeu <span>→</span>
+            {settings.rulesLabel} <span>→</span>
           </Link>
         </div>
       </section>

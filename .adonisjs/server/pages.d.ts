@@ -16,6 +16,7 @@ declare module '@adonisjs/inertia/types' {
     'admin/index': ExtractProps<(typeof import('../../inertia/pages/admin/index.tsx'))['default']>
     'admin/playlist': ExtractProps<(typeof import('../../inertia/pages/admin/playlist.tsx'))['default']>
     'admin/playlists': ExtractProps<(typeof import('../../inertia/pages/admin/playlists.tsx'))['default']>
+    'admin/seo': ExtractProps<(typeof import('../../inertia/pages/admin/seo.tsx'))['default']>
     'admin/user': ExtractProps<(typeof import('../../inertia/pages/admin/user.tsx'))['default']>
     'admin/users': ExtractProps<(typeof import('../../inertia/pages/admin/users.tsx'))['default']>
     'auth/error': ExtractProps<(typeof import('../../inertia/pages/auth/error.tsx'))['default']>

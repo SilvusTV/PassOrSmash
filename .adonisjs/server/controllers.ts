@@ -15,6 +15,7 @@ export const controllers = {
   Playlists: () => import('#controllers/playlists_controller'),
   Profile: () => import('#controllers/profile_controller'),
   Session: () => import('#controllers/session_controller'),
+  SiteSeo: () => import('#controllers/site_seo_controller'),
   Upload: () => import('#controllers/upload_controller'),
   Vote: () => import('#controllers/vote_controller'),
 }

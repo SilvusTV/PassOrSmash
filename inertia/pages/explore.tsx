@@ -1,6 +1,8 @@
 /* eslint-disable @adonisjs/prefer-adonisjs-inertia-link */
 import { Link } from '@inertiajs/react'
 import Seo from '~/components/seo'
+import type { SeoPage } from '~/seo_types'
+import { trackAnalyticsEvent } from '~/components/analytics'
 
 type Card = {
   id: number
@@ -15,28 +17,43 @@ type Card = {
 export default function Explore({
   playlists,
   spotlightIds = [],
+  settings,
 }: {
   playlists: Card[]
   spotlightIds?: number[]
+  settings: SeoPage
 }) {
-  const featured = playlists.find((card) => card.slug === 'Chiens-adorables' && card.itemCount > 0)
+  const featured = playlists.find(
+    (card) => card.id === settings.primaryId && !spotlightIds.includes(card.id)
+  )
   const cards = featured ? [featured, ...playlists.filter((card) => card !== featured)] : playlists
   const spotlights = spotlightIds.flatMap((id) => playlists.filter((card) => card.id === id))
   const catalogue = cards.filter((card) => !spotlightIds.includes(card.id))
   return (
     <>
       <Seo
-        title="Jeux Smash or Pass à découvrir"
-        description="Découvre les playlists Smash or Pass publiques, vote gratuitement et compare tes choix avec ceux de la communauté."
+        title={settings.title}
+        description={settings.description}
+        image={settings.image || undefined}
         path="/explore"
       />
       {spotlights.length > 0 && (
         <section className="explore-moments" aria-labelledby="moment-title">
-          <h2 id="moment-title">Les playlists du moment</h2>
+          <h2 id="moment-title">{settings.sectionTitle}</h2>
           <div className="playlist-grid">
             {spotlights.map((card) => (
               <article key={card.id} className={`playlist-card accent-${card.accent}`}>
-                <Link href={`/p/${card.slug}`}>
+                <Link
+                  href={`/p/${encodeURIComponent(card.slug)}`}
+                  onClick={() =>
+                    trackAnalyticsEvent('play_cta_click', {
+                      origin: 'explore',
+                      placement: 'spotlight',
+                      destination: 'playlist',
+                      playlist_id: String(card.id),
+                    })
+                  }
+                >
                   <div
                     className="card-cover"
                     style={card.cover ? { backgroundImage: `url(${card.cover})` } : undefined}
@@ -71,7 +88,17 @@ export default function Explore({
           <div className="playlist-grid">
             {catalogue.map((card, index) => (
               <article className={`playlist-card accent-${card.accent}`} key={card.id}>
-                <Link href={`/p/${card.slug}`}>
+                <Link
+                  href={`/p/${encodeURIComponent(card.slug)}`}
+                  onClick={() =>
+                    trackAnalyticsEvent('play_cta_click', {
+                      origin: 'explore',
+                      placement: 'catalogue',
+                      destination: 'playlist',
+                      playlist_id: String(card.id),
+                    })
+                  }
+                >
                   <div
                     className="card-cover"
                     style={card.cover ? { backgroundImage: `url(${card.cover})` } : undefined}
@@ -88,7 +115,7 @@ export default function Explore({
                       <span>
                         {card.plays || 0} partie{card.plays === 1 ? '' : 's'}
                       </span>
-                      <strong>{card === featured ? 'Jouer à Chiens adorables' : 'JOUER'} ↗</strong>
+                      <strong>{card === featured ? `Jouer à ${card.title}` : 'JOUER'} ↗</strong>
                     </div>
                   </div>
                 </Link>

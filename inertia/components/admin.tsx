@@ -17,6 +17,7 @@ export function AdminNav() {
         { url: '/admin', label: 'Vue d’ensemble' },
         { url: '/admin/users', label: 'Comptes' },
         { url: '/admin/playlists', label: 'Playlists' },
+        { url: '/admin/seo', label: 'Référencement' },
         { url: '/admin/editorial', label: 'Studio éditorial' },
       ].map((entry) => (
         <Link

@@ -252,8 +252,10 @@ export default function Legal({ document }: { document: keyof typeof pages }) {
                 </li>
                 <li>
                   <strong>Mesure d’audience facultative :</strong> si Google Analytics est activé,
-                  données de navigation et événements de jeu transmis après ton accord. Base légale
-                  : consentement, retirable à tout moment.
+                  pages publiques consultées, provenance de la visite et étapes du jeu (ouverture,
+                  vote, fin de partie ou partage) transmis après ton accord. La mesure ne transmet
+                  pas ton nom de compte ni l’identifiant de ta partie. Base légale : consentement,
+                  retirable à tout moment.
                 </li>
               </ul>
               <p>
