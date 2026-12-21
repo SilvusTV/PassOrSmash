@@ -20,6 +20,7 @@ export const playlistFiltersSchema = z.strictObject({
   visibility: z.enum(['all', 'public', 'private']).default('all'),
   user_id: entityId.optional(),
 })
+export const spotlightSchema = z.strictObject({ featured: z.boolean() })
 export const versionSchema = z.string().regex(/^[a-f0-9]{64}$/)
 const description = (maximum: number) =>
   z.preprocess((value) => (value === null ? '' : value), z.string().trim().max(maximum))

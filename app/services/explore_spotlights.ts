@@ -1,15 +1,13 @@
-// Ordered editorial selection. Steam's playlist ID is assigned after creation.
+import type { DateTime } from 'luxon'
+
 export function exploreSpotlights(
-  cards: { id: number; itemCount: number }[],
-  steamPlaylistId?: number,
-  now = Date.now()
+  publicPlaylists: { id: number; isFeatured: boolean; createdAt: DateTime }[],
+  cards: { id: number; itemCount: number }[]
 ) {
-  const ids = [
-    ...(now < Date.parse('2027-01-02T18:00:00Z') && steamPlaylistId ? [steamPlaylistId] : []),
-    116,
-    117,
-  ]
-  return [...new Set(ids)].filter((id) =>
-    cards.some((card) => card.id === id && card.itemCount > 0)
-  )
+  const playable = new Set(cards.filter((card) => card.itemCount > 0).map((card) => card.id))
+  return publicPlaylists
+    .filter((p) => p.isFeatured && playable.has(p.id))
+    .sort((a, b) => b.createdAt.toMillis() - a.createdAt.toMillis() || b.id - a.id)
+    .slice(0, 3)
+    .map((p) => p.id)
 }

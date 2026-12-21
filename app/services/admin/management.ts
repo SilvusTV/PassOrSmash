@@ -105,6 +105,7 @@ function playlistSummary(row: Record<string, any>) {
     slug: row.slug,
     description: row.description,
     isPublic: row.is_public,
+    isFeatured: row.is_featured,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     userId: row.user_id,
@@ -299,6 +300,38 @@ export default class AdminManagement {
       )
     })
   }
+  async setSpotlight(actor: User, id: number, featured: boolean) {
+    await assertAdmin(actor)
+    await db.transaction(async (trx) => {
+      // Serialize the count and write, including simultaneous selections on different rows.
+      await trx.rawQuery('LOCK TABLE playlists IN SHARE ROW EXCLUSIVE MODE')
+      const playlist = await trx.from('playlists').where({ id }).first()
+      if (!playlist) throw new AdminError('NOT_FOUND', 'Playlist introuvable.')
+      if (playlist.is_featured === featured) return
+      if (featured) {
+        if (
+          !playlist.is_public ||
+          !(await trx.from('playlist_items').where('playlist_id', id).first())
+        )
+          throw new AdminError(
+            'VALIDATION_FAILED',
+            'Choisissez une playlist publique avec au moins une carte.'
+          )
+        const count = await trx
+          .from('playlists')
+          .where('is_featured', true)
+          .count('* as total')
+          .first()
+        if (Number(count?.total) >= 3)
+          throw new AdminError(
+            'VALIDATION_FAILED',
+            'Trois playlists sont déjà mises en avant. Décochez-en une pour libérer une place.'
+          )
+      }
+      await trx.from('playlists').where({ id }).update({ is_featured: featured })
+      await audit(trx, actor, 'set_featured', 'playlist', id, { featured })
+    })
+  }
   async updatePlaylist(actor: User, id: number, input: PlaylistEdit) {
     await assertAdmin(actor)
     const payload = playlistEditSchema.parse(input)
@@ -340,6 +373,7 @@ export default class AdminManagement {
           title: payload.title,
           description: payload.description || null,
           is_public: payload.visibility === 'public',
+          ...(payload.visibility === 'private' && { is_featured: false }),
           accent: payload.accent,
           updated_at: new Date(),
         })

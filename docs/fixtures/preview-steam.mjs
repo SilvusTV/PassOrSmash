@@ -30,7 +30,7 @@ try {
   }
   await fs.copyFile(new URL('./steam-apercu.jpg', import.meta.url), 'public/moment-steam.jpg')
   await db.query('COMMIT')
-  console.log('STEAM_AWARDS_PLAYLIST_ID=' + id)
+  console.log('Playlist locale créée, ID ' + id)
 } catch (error) {
   await db.query('ROLLBACK')
   throw error

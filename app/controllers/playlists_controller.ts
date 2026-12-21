@@ -208,6 +208,7 @@ export default class PlaylistsController {
     if (playlist.userId !== auth.user!.id) return response.forbidden()
     const payload = await request.validateUsing(createPlaylistValidator)
     playlist.merge({
+      ...(payload.visibility === 'private' && { isFeatured: false }),
       title: payload.title,
       description: payload.description || null,
       isPublic: payload.visibility === 'public',

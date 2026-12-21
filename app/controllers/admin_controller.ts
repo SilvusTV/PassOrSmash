@@ -6,6 +6,7 @@ import {
   deletePlaylistSchema,
   entityId,
   filtersSchema,
+  spotlightSchema,
   playlistEditSchema,
   playlistFiltersSchema,
   suspensionSchema,
@@ -73,6 +74,17 @@ export default class AdminController {
     return this.action(ctx, `/admin/users/${id.data}`, () =>
       this.management.suspend(ctx.auth.user!, id.data, suspensionSchema.parse(ctx.request.body()))
     )
+  }
+  async setSpotlight(ctx: HttpContext) {
+    const id = entityId.safeParse(ctx.params.id)
+    if (!id.success) return ctx.response.notFound()
+    const filters = playlistFiltersSchema.safeParse(ctx.request.qs())
+    if (!filters.success) return ctx.response.badRequest('Filtres invalides.')
+    const query = new URLSearchParams(ctx.request.qs()).toString()
+    return this.action(ctx, '/admin/playlists' + (query ? '?' + query : ''), async () => {
+      const { featured } = spotlightSchema.parse(ctx.request.body())
+      await this.management.setSpotlight(ctx.auth.user!, id.data, featured)
+    })
   }
   async updatePlaylist(ctx: HttpContext) {
     const id = entityId.safeParse(ctx.params.id)

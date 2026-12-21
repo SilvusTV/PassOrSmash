@@ -47,7 +47,11 @@ export default function AdminPlaylists({
             <Link href="/admin/playlists">Afficher tous les créateurs</Link>
           </p>
         )}
-        <PlaylistsTable playlists={playlists} />
+        <p>
+          Cochez jusqu’à trois playlists publiques contenant des cartes. La plus récemment créée
+          apparaît en premier.
+        </p>
+        <PlaylistsTable playlists={playlists} editFeatured />
         <Pages pagination={pagination} base="/admin/playlists" params={filters} />
       </section>
     </AdminShell>

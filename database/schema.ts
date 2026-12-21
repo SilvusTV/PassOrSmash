@@ -333,6 +333,7 @@ export class PlaylistSchema extends BaseModel {
     'createdAt',
     'description',
     'id',
+    'isFeatured',
     'isPublic',
     'plays',
     'slug',
@@ -349,6 +350,8 @@ export class PlaylistSchema extends BaseModel {
   declare description: string | null
   @column({ isPrimary: true })
   declare id: number
+  @column()
+  declare isFeatured: boolean
   @column()
   declare isPublic: boolean
   @column()

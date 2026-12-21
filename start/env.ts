@@ -21,7 +21,6 @@ export default await Env.create(new URL('../', import.meta.url), {
   // App
   APP_KEY: Env.schema.secret(),
   APP_URL: Env.schema.string({ format: 'url', tld: false }),
-  STEAM_AWARDS_PLAYLIST_ID: Env.schema.number.optional(),
   VITE_GOOGLE_ANALYTICS_ID: Env.schema.string.optional(),
   EDITORIAL_ADMIN_DISCORD_IDS: Env.schema.string.optional(),
   MCP_OAUTH_ISSUER: Env.schema.string.optional(),

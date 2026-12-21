@@ -393,7 +393,7 @@ export default class Proposals {
         await trx
           .from('playlists')
           .where({ id: proposal.playlist_id, user_id: actor.userId })
-          .update({ is_public: false, updated_at: new Date() })
+          .update({ is_public: false, is_featured: false, updated_at: new Date() })
       const revision = expected + 1
       await trx
         .from('editorial_proposals')

@@ -54,6 +54,12 @@ const routes = {
     tokens: [{"old":"/admin/playlists/:id","type":0,"val":"admin","end":""},{"old":"/admin/playlists/:id","type":0,"val":"playlists","end":""},{"old":"/admin/playlists/:id","type":1,"val":"id","end":""}],
     types: placeholder as Registry['admin.playlist']['types'],
   },
+  'admin.set_spotlight': {
+    methods: ["POST"],
+    pattern: '/admin/playlists/:id/spotlight',
+    tokens: [{"old":"/admin/playlists/:id/spotlight","type":0,"val":"admin","end":""},{"old":"/admin/playlists/:id/spotlight","type":0,"val":"playlists","end":""},{"old":"/admin/playlists/:id/spotlight","type":1,"val":"id","end":""},{"old":"/admin/playlists/:id/spotlight","type":0,"val":"spotlight","end":""}],
+    types: placeholder as Registry['admin.set_spotlight']['types'],
+  },
   'admin.update_playlist': {
     methods: ["POST"],
     pattern: '/admin/playlists/:id',

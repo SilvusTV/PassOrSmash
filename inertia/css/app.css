@@ -2221,10 +2221,12 @@ footer > div {
   min-height: 100px;
   resize: vertical;
 }
+.admin-table input[type='checkbox']:focus-visible,
 .studio-shell :is(input, textarea, select, button, a):focus-visible {
   outline: 3px solid var(--violet);
   outline-offset: 3px;
 }
+.admin-table input[type='checkbox'],
 .editorial-panel input[type='checkbox'] {
   width: 20px;
   height: 20px;

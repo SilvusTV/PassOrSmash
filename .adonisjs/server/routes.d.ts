@@ -12,6 +12,7 @@ export type ScannedRoutes = {
     'admin.suspend': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.playlists': { paramsTuple?: []; params?: {} }
     'admin.playlist': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.set_spotlight': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.update_playlist': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.delete_playlist': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'oauth.metadata': { paramsTuple?: []; params?: {} }
@@ -123,6 +124,7 @@ export type ScannedRoutes = {
   }
   POST: {
     'admin.suspend': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.set_spotlight': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.update_playlist': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.delete_playlist': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'oauth.decision': { paramsTuple: [ParamValue]; params: {'uid': ParamValue} }

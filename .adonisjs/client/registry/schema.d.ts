@@ -103,6 +103,18 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['playlist']>>>
     }
   }
+  'admin.set_spotlight': {
+    methods: ["POST"]
+    pattern: '/admin/playlists/:id/spotlight'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['setSpotlight']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['setSpotlight']>>>
+    }
+  }
   'admin.update_playlist': {
     methods: ["POST"]
     pattern: '/admin/playlists/:id'

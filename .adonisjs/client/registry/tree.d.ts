@@ -13,6 +13,7 @@ export interface ApiDefinition {
     suspend: typeof routes['admin.suspend']
     playlists: typeof routes['admin.playlists']
     playlist: typeof routes['admin.playlist']
+    setSpotlight: typeof routes['admin.set_spotlight']
     updatePlaylist: typeof routes['admin.update_playlist']
     deletePlaylist: typeof routes['admin.delete_playlist']
   }

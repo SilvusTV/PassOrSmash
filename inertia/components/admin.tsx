@@ -1,5 +1,5 @@
 /* eslint-disable @adonisjs/prefer-adonisjs-inertia-link */
-import { Head, Link, usePage } from '@inertiajs/react'
+import { Head, Link, router, usePage } from '@inertiajs/react'
 import type { ReactNode } from 'react'
 import {
   adminDate,
@@ -138,7 +138,13 @@ export function AccountsTable({ users }: { users: Account[] }) {
     </div>
   )
 }
-export function PlaylistsTable({ playlists }: { playlists: PlaylistSummary[] }) {
+export function PlaylistsTable({
+  playlists,
+  editFeatured = false,
+}: {
+  playlists: PlaylistSummary[]
+  editFeatured?: boolean
+}) {
   return (
     <div className="admin-table-scroll">
       <table className="admin-table">
@@ -147,6 +153,7 @@ export function PlaylistsTable({ playlists }: { playlists: PlaylistSummary[] }) 
             <th>Playlist</th>
             <th>Créateur</th>
             <th>Visibilité</th>
+            {editFeatured && <th>Mettre en avant</th>}
             <th>Éléments</th>
             <th>Votes</th>
             <th>Création</th>
@@ -167,6 +174,25 @@ export function PlaylistsTable({ playlists }: { playlists: PlaylistSummary[] }) 
                   {playlist.isPublic ? 'Publique' : 'Privée'}
                 </span>
               </td>
+              {editFeatured && (
+                <td>
+                  <input
+                    type="checkbox"
+                    aria-label={`Mettre en avant — ${playlist.title}`}
+                    checked={playlist.isFeatured}
+                    disabled={
+                      !playlist.isFeatured && (!playlist.isPublic || playlist.itemCount === 0)
+                    }
+                    onChange={(event) =>
+                      router.post(
+                        `/admin/playlists/${playlist.id}/spotlight` + window.location.search,
+                        { featured: event.target.checked },
+                        { preserveScroll: true }
+                      )
+                    }
+                  />
+                </td>
+              )}
               <td>{playlist.itemCount}</td>
               <td>{playlist.voteCount}</td>
               <td>{adminDate(playlist.createdAt)}</td>
@@ -174,7 +200,7 @@ export function PlaylistsTable({ playlists }: { playlists: PlaylistSummary[] }) 
           ))}
           {!playlists.length && (
             <tr>
-              <td colSpan={6}>Aucune playlist ne correspond à ces critères.</td>
+              <td colSpan={editFeatured ? 7 : 6}>Aucune playlist ne correspond à ces critères.</td>
             </tr>
           )}
         </tbody>

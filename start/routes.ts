@@ -28,6 +28,7 @@ router
     router.post('/users/:id/status', [AdminController, 'suspend'])
     router.get('/playlists', [AdminController, 'playlists'])
     router.get('/playlists/:id', [AdminController, 'playlist'])
+    router.post('/playlists/:id/spotlight', [AdminController, 'setSpotlight'])
     router.post('/playlists/:id', [AdminController, 'updatePlaylist'])
     router.post('/playlists/:id/delete', [AdminController, 'deletePlaylist'])
   })
