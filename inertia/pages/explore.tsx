@@ -32,7 +32,7 @@ export default function Explore({
       />
       {spotlights.length > 0 && (
         <section className="explore-moments" aria-labelledby="moment-title">
-          <h2 id="moment-title">Les votes du moment</h2>
+          <h2 id="moment-title">Les playlists du moment</h2>
           <div className="playlist-grid">
             {spotlights.map((card) => (
               <article key={card.id} className={`playlist-card accent-${card.accent}`}>
