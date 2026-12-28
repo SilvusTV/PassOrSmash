@@ -19,6 +19,7 @@ export type PlaylistSummary = {
   slug: string
   description: string | null
   isFeatured: boolean
+  aggregateVotes: boolean
   isPublic: boolean
   createdAt: string
   updatedAt: string | null

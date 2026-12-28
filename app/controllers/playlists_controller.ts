@@ -142,8 +142,16 @@ export default class PlaylistsController {
           .where('playlist_id', playlist.id)
           .select('id', 'editorial_item_id')
       : []
-    const visitorId = request.cookie('pos_visitor') || string.random(32)
-    response.cookie('pos_visitor', visitorId, { httpOnly: true, sameSite: 'lax', maxAge: '1 year' })
+    if (playlist.aggregateVotes) {
+      response.header('Referrer-Policy', 'no-referrer')
+    } else {
+      const visitorId = request.cookie('pos_visitor') || string.random(32)
+      response.cookie('pos_visitor', visitorId, {
+        httpOnly: true,
+        sameSite: 'lax',
+        maxAge: '1 year',
+      })
+    }
     const seo = playlist.isPublic && items.length ? await readSeo(`playlist:${playlist.id}`) : null
     const { title, description, intro, image } = seo || {}
     return inertia.render('playlists/show', {
@@ -156,6 +164,7 @@ export default class PlaylistsController {
         description: playlist.description || undefined,
         accent: playlist.accent as 'lime' | 'violet' | 'coral' | 'sky',
         isPublic: playlist.isPublic,
+        aggregateVotes: playlist.aggregateVotes,
         updatedAt: playlist.updatedAt?.toISO() ?? undefined,
       },
       items: items.map((item) => ({

@@ -22,6 +22,7 @@ export function playlistRevision(
         visibility: playlist.is_public,
         accent: playlist.accent,
         updatedAt: playlist.updated_at,
+        aggregate_votes: Boolean(playlist.aggregate_votes),
         items: items.map((item) => ({
           id: item.id,
           title: item.title,
@@ -106,6 +107,7 @@ function playlistSummary(row: Record<string, any>) {
     description: row.description,
     isPublic: row.is_public,
     isFeatured: row.is_featured,
+    aggregateVotes: Boolean(row.aggregate_votes),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     userId: row.user_id,
@@ -373,6 +375,9 @@ export default class AdminManagement {
           title: payload.title,
           description: payload.description || null,
           is_public: payload.visibility === 'public',
+          ...(payload.aggregate_votes !== undefined && {
+            aggregate_votes: payload.aggregate_votes,
+          }),
           ...(payload.visibility === 'private' && { is_featured: false }),
           accent: payload.accent,
           updated_at: new Date(),
@@ -413,6 +418,7 @@ export default class AdminManagement {
       await audit(trx, actor, 'update_playlist', 'playlist', id, {
         previous_visibility: playlist.is_public ? 'public' : 'private',
         visibility: payload.visibility,
+        aggregate_votes: payload.aggregate_votes ?? Boolean(playlist.aggregate_votes),
         removed_items: previous.filter((item) => !ids.includes(item.id)).length,
       })
     })

@@ -26,6 +26,7 @@ const description = (maximum: number) =>
   z.preprocess((value) => (value === null ? '' : value), z.string().trim().max(maximum))
 export const playlistEditSchema = z.strictObject({
   expected_revision: versionSchema,
+  aggregate_votes: z.boolean().optional(),
   title: z.string().trim().min(3).max(120),
   description: description(600),
   visibility: z.enum(['public', 'private']),

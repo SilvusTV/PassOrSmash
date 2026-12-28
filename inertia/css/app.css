@@ -2643,6 +2643,32 @@ footer > div {
   min-height: 100px;
   resize: vertical;
 }
+/* Playlist privacy uses the same controls and palette as the admin editor. */
+.admin-form .admin-vote-tracking {
+  border: 1px solid currentColor;
+  border-color: color-mix(in srgb, currentColor 20%, transparent);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+
+.admin-form .admin-vote-tracking label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.admin-form .admin-vote-tracking input {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--lime, #cafa82);
+}
+
+.admin-form .admin-vote-tracking p {
+  margin: 6px 0 0 28px;
+}
+
 .admin-form-columns {
   display: grid;
   grid-template-columns: 1fr 1fr;
