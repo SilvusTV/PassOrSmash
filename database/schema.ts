@@ -330,6 +330,7 @@ export class PlaylistItemSchema extends BaseModel {
 export class PlaylistSchema extends BaseModel {
   static $columns = [
     'accent',
+    'aggregateVotes',
     'createdAt',
     'description',
     'id',
@@ -344,6 +345,8 @@ export class PlaylistSchema extends BaseModel {
   $columns = PlaylistSchema.$columns
   @column()
   declare accent: string
+  @column()
+  declare aggregateVotes: boolean
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column()

@@ -1,6 +1,7 @@
 /* eslint-disable @adonisjs/prefer-adonisjs-inertia-link */
 import { Link, router } from '@inertiajs/react'
 import { useRef, useState } from 'react'
+import axios from 'axios'
 import Seo from '~/components/seo'
 import { trackAnalyticsEvent } from '~/components/analytics'
 import { analyticsPlaylistDimensions } from '~/lib/analytics_location'
@@ -11,6 +12,7 @@ type Playlist = {
   description?: string
   accent: string
   isPublic: boolean
+  aggregateVotes?: boolean
   updatedAt?: string
 }
 type PlaylistSeo = { title?: string; description?: string; intro?: string; image?: string }
@@ -113,9 +115,13 @@ export default function Show({
   const [sessionId, setSessionId] = useState<string | null>(null)
   const pendingVote = useRef(false)
   const acceptedVotes = useRef(0)
+  const [aggregateScores, setAggregateScores] = useState<
+    Record<number, Pick<Item, 'smashes' | 'passes'>>
+  >({})
+  const [voteStatus, setVoteStatus] = useState('')
   const [copyStatus, setCopyStatus] = useState('')
   const measure = (name: string, parameters: Record<string, string | number> = {}) => {
-    if (playlist.isPublic && playlist.id && !preview)
+    if (playlist.isPublic && playlist.id && !preview && !playlist.aggregateVotes)
       trackAnalyticsEvent(name, {
         ...analyticsPlaylistDimensions(playlist.id),
         ...parameters,
@@ -146,7 +152,11 @@ export default function Show({
       })),
     },
   }
-  const vote = (choice: 'smash' | 'pass') => {
+  const advance = () => {
+    if (index < items.length - 1) setIndex(index + 1)
+    else setDone(true)
+  }
+  const vote = async (choice: 'smash' | 'pass') => {
     if (preview) {
       setVotes((current) => ({ ...current, [item.id]: choice }))
       if (index < items.length - 1) setIndex(index + 1)
@@ -155,6 +165,24 @@ export default function Show({
     }
     if (pendingVote.current) return
     pendingVote.current = true
+    if (playlist.aggregateVotes) {
+      setVoteStatus('')
+      try {
+        const { data } = await axios.post<Pick<Item, 'smashes' | 'passes'>>('/vote/aggregate', {
+          itemId: item.id,
+          choice,
+        })
+        setAggregateScores((current) => ({ ...current, [item.id]: data }))
+        advance()
+      } catch {
+        // If the server counted this vote but the response was lost, don't submit again.
+        setVoteStatus('Ce vote n’a pas pu être confirmé. Tu peux continuer la partie.')
+        advance()
+      } finally {
+        pendingVote.current = false
+      }
+      return
+    }
     const currentSession = sessionId || crypto.randomUUID()
     setSessionId(currentSession)
     router.post(
@@ -198,11 +226,13 @@ export default function Show({
       </>
     )
   if (done) {
-    const ranked = [...items].sort(
-      (a, b) =>
-        b.smashes / Math.max(1, b.smashes + b.passes) -
-        a.smashes / Math.max(1, a.smashes + a.passes)
-    )
+    const ranked = items
+      .map((entry) => ({ ...entry, ...aggregateScores[entry.id] }))
+      .sort(
+        (a, b) =>
+          b.smashes / Math.max(1, b.smashes + b.passes) -
+          a.smashes / Math.max(1, a.smashes + a.passes)
+      )
     return (
       <>
         {!preview && (
@@ -218,7 +248,12 @@ export default function Show({
         <section className="results-page">
           <span className="eyebrow">Verdict final</span>
           <h1>Le classement.</h1>
-          <p>Tu as donné ton avis sur les {items.length} images.</p>
+          {playlist.aggregateVotes ? (
+            <p>Scores du jeu, non représentatifs. Une même personne peut rejouer.</p>
+          ) : (
+            <p>Tu as donné ton avis sur les {items.length} images.</p>
+          )}
+          {voteStatus && <p role="status">{voteStatus}</p>}
           <div className="results-list">
             {ranked.map((entry, rank) => {
               const personalVote = votes[entry.id]
@@ -238,10 +273,12 @@ export default function Show({
                       % Smash dans la communauté
                     </span>
                   </div>
-                  <strong className={`personal-vote ${personalVote || ''}`}>
-                    <small>TON CHOIX</small>
-                    {personalVote === 'smash' ? '♥ SMASH' : '✕ PASS'}
-                  </strong>
+                  {!playlist.aggregateVotes && (
+                    <strong className={`personal-vote ${personalVote || ''}`}>
+                      <small>TON CHOIX</small>
+                      {personalVote === 'smash' ? '♥ SMASH' : '✕ PASS'}
+                    </strong>
+                  )}
                 </article>
               )
             })}
@@ -256,6 +293,7 @@ export default function Show({
                 setDone(false)
                 setVotes({})
                 setSessionId(null)
+                setVoteStatus('')
               }}
             >
               Rejouer
@@ -268,8 +306,9 @@ export default function Show({
       </>
     )
   }
-  const total = item.smashes + item.passes
-  const percent = total ? Math.round((item.smashes / total) * 100) : 50
+  const score = aggregateScores[item.id] || item
+  const total = score.smashes + score.passes
+  const percent = total ? Math.round((score.smashes / total) * 100) : 50
   return (
     <>
       {!preview && (
@@ -339,6 +378,13 @@ export default function Show({
             </div>
           </aside>
         </div>
+        {playlist.aggregateVotes && (
+          <p>
+            Seuls les compteurs globaux sont conservés. Ni historique individuel ni mesure GA4 sur
+            cette partie.
+          </p>
+        )}
+        {voteStatus && <p role="status">{voteStatus}</p>}
         <div className="vote-actions">
           <button className="vote-pass" onClick={() => vote('pass')}>
             <i>✕</i>

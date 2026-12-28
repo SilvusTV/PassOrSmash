@@ -84,7 +84,8 @@ export default function Analytics() {
   const page = usePage()
   const { analyticsId } = page.props
   const playlist = page.props.playlist as
-    { id?: number; slug?: string; isPublic?: boolean } | undefined
+    { id?: number; slug?: string; isPublic?: boolean; aggregateVotes?: boolean } | undefined
+  const aggregatePage = page.component === 'playlists/show' && playlist?.aggregateVotes === true
   const publicSlug = page.component === 'playlists/show' && playlist?.isPublic ? playlist.slug : ''
   const playable = !!publicSlug && Array.isArray(page.props.items) && page.props.items.length > 0
   const path = page.url.split(/[?#]/)[0]
@@ -133,7 +134,7 @@ export default function Analytics() {
     if (savedConsent() !== 'accepted' || lastPageView.current === path) return
     const previousPath = lastPageView.current
     lastPageView.current = path
-    if (safePath === '/autre') {
+    if (aggregatePage || safePath === '/autre') {
       window[`ga-disable-${measurementId}`] = true
       return
     }
@@ -168,7 +169,7 @@ export default function Analytics() {
                 ? 'guide'
                 : 'playlist_entry',
       })
-  }, [consent, measurementId, path, safePath, playable, publicSlug, playlist?.id])
+  }, [consent, measurementId, path, safePath, playable, publicSlug, playlist?.id, aggregatePage])
 
   const enabled = measurementIdPattern.test(measurementId)
   if ((!enabled && !preferencesOpen) || consent !== null) return null

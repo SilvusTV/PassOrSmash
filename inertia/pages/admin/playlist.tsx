@@ -19,6 +19,7 @@ function PlaylistEditor({ playlist, items, revision }: Props) {
     description: playlist.description || '',
     visibility: playlist.isPublic ? 'public' : 'private',
     accent: playlist.accent,
+    aggregate_votes: playlist.aggregateVotes,
     items: items.map(({ id, title, description, image_url }) => ({
       id,
       title,
@@ -119,6 +120,24 @@ function PlaylistEditor({ playlist, items, revision }: Props) {
                   ))}
                 </select>
               </label>
+            </div>
+            <div className="admin-vote-tracking">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={!content.aggregate_votes}
+                  aria-describedby="vote-tracking-help"
+                  onChange={(event) =>
+                    setContent({ ...content, aggregate_votes: !event.target.checked })
+                  }
+                />
+                Suivi individuel des votes
+              </label>
+              <p id="vote-tracking-help">
+                Activé par défaut. Décochez pour ne conserver que les compteurs Smash et Pass :
+                aucun nouvel historique par joueur, aucune mesure GA4 sur cette partie. Les votes
+                déjà enregistrés ne sont pas supprimés.
+              </p>
             </div>
             <h3>Éléments ({content.items.length})</h3>
             {content.items.map((item, index) => (
