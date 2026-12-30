@@ -1,4 +1,5 @@
 /* eslint-disable @adonisjs/prefer-adonisjs-inertia-link */
+import '~/css/editorial.css'
 import { Head, Link, router } from '@inertiajs/react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Content, Item, Proposal } from '~/editorial_types'

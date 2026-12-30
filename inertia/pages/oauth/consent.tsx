@@ -1,3 +1,4 @@
+import '~/css/editorial.css'
 import { Head } from '@inertiajs/react'
 
 const labels: Record<string, string> = {

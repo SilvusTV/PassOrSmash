@@ -1,4 +1,5 @@
 /* eslint-disable @adonisjs/prefer-adonisjs-inertia-link */
+import '~/css/admin.css'
 import { Head, Link, router, usePage } from '@inertiajs/react'
 import type { ReactNode } from 'react'
 import {

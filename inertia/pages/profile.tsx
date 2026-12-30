@@ -1,5 +1,4 @@
 /* eslint-disable @adonisjs/prefer-adonisjs-inertia-link */
-import { Form } from '@adonisjs/inertia/react'
 import { Head, Link, usePage } from '@inertiajs/react'
 
 export default function Profile({
@@ -141,11 +140,9 @@ export default function Profile({
           </section>
           <div className="member-bottom">
             <Link href="/confidentialite">Mes données et mes droits</Link>
-            <Form route="auth.logout">
-              <button type="submit" className="member-signout">
-                Se déconnecter ↗
-              </button>
-            </Form>
+            <Link href="/logout" method="post" as="button" className="member-signout">
+              Se déconnecter ↗
+            </Link>
           </div>
         </div>
       </div>

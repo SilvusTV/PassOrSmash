@@ -2,7 +2,6 @@
 import { toast, Toaster } from 'sonner'
 import { Head, Link, router, usePage } from '@inertiajs/react'
 import { type ReactElement, useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { Form } from '@adonisjs/inertia/react'
 import Analytics from '~/components/analytics'
 
 function Brand() {
@@ -141,11 +140,9 @@ export default function Layout({ children }: { children: ReactElement }) {
                     <Link href="/profile">Voir mon profil</Link>
                     <Link href="/dashboard">Mes playlists</Link>
                     {props.editorialAdmin && <Link href="/admin">Administration</Link>}
-                    <Form route="auth.logout">
-                      <button className="account-logout" type="submit">
-                        Se déconnecter
-                      </button>
-                    </Form>
+                    <Link href="/logout" method="post" as="button" className="account-logout">
+                      Se déconnecter
+                    </Link>
                   </div>
                 )}
               </div>
